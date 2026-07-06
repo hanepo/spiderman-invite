@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🕷️ You've Got an Invitation</title>
+  <style>
+    /* ── reset ── */
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    /* ── root vars ── */
+    :root {
+      --red:   #e31414;
+      --red2:  #c00e0e;
+      --blue:  #1428a0;
+      --blue2: #0d1c82;
+      --dark:  #070410;
+      --card:  rgba(255,255,255,0.97);
+    }
+
+    /* ── body ── */
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--dark);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── animated background ── */
+    .bg {
+      position: fixed; inset: 0; z-index: 0;
+      background:
+        radial-gradient(ellipse 60% 50% at 15% 25%, rgba(227,20,20,.18) 0%, transparent 70%),
+        radial-gradient(ellipse 60% 50% at 85% 75%, rgba(20,40,160,.18) 0%, transparent 70%),
+        linear-gradient(160deg, #0a0415 0%, #0d071c 60%, #050210 100%);
+      animation: bgPulse 10s ease-in-out infinite alternate;
+    }
+    @keyframes bgPulse {
+      from { filter: brightness(1); }
+      to   { filter: brightness(1.35); }
+    }
+
+    /* ── web SVG background ── */
+    .web-bg {
+      position: fixed; inset: 0; z-index: 0;
+      pointer-events: none; overflow: hidden;
+    }
+    .web-bg svg { width: 100%; height: 100%; opacity: .055; }
+
+    /* ── pages ── */
+    .page {
+      position: relative; z-index: 1;
+      min-height: 100vh;
+      display: none; align-items: center; justify-content: center;
+      padding: 24px 16px;
+    }
+    .page.active { display: flex; }
+
+    /* ── card ── */
+    .card {
+      background: var(--card);
+      border-radius: 28px;
+      padding: 36px 28px;
+      max-width: 420px; width: 100%;
+      text-align: center;
+      position: relative; overflow: hidden;
+      box-shadow:
+        0 0 0 1.5px rgba(227,20,20,.2),
+        0 24px 64px rgba(0,0,0,.55),
+        0 0 80px rgba(227,20,20,.12);
+    }
+
+    /* animated top stripe */
+    .card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg,var(--red),var(--blue),var(--red));
+      background-size: 250% 100%;
+      animation: stripe 3s linear infinite;
+    }
+    @keyframes stripe { to { background-position: -250% center; } }
+
+    /* entry animation */
+    .card { animation: cardIn .65s cubic-bezier(.34,1.56,.64,1) both; }
+    @keyframes cardIn {
+      from { opacity: 0; transform: scale(.8) translateY(40px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    /* ── poster ── */
+    .poster-wrap {
+      width: 160px; height: 224px;
+      margin: 0 auto 20px;
+      border-radius: 16px; overflow: hidden;
+      box-shadow: 0 10px 36px rgba(227,20,20,.45), 0 0 0 2px rgba(227,20,20,.3);
+      animation: posterFloat 4s ease-in-out infinite;
+    }
+    @keyframes posterFloat {
+      0%,100% { transform: translateY(0);   box-shadow: 0 10px 36px rgba(227,20,20,.45),0 0 0 2px rgba(227,20,20,.3); }
+      50%      { transform: translateY(-9px); box-shadow: 0 22px 50px rgba(227,20,20,.55),0 0 0 2px rgba(227,20,20,.3); }
+    }
+    .poster-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    /* CSS fallback poster */
+    .poster-fb {
+      display: none; width: 100%; height: 100%;
+      background: linear-gradient(160deg,#0a0415 0%,#200030 50%,#0d071c 100%);
+      flex-direction: column; align-items: center; justify-content: center;
+      position: relative;
+    }
+    .poster-fb::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(circle at 50% 40%, rgba(227,20,20,.25), transparent 70%);
+    }
+    .poster-fb-spider {
+      font-size: 60px; z-index: 1;
+      filter: drop-shadow(0 0 20px rgba(227,20,20,.9));
+      animation: spiderPulse 3s ease-in-out infinite;
+    }
+    @keyframes spiderPulse {
+      0%,100% { transform: scale(1); }
+      50%      { transform: scale(1.12) rotate(5deg); }
+    }
+    .poster-fb-title {
+      color: #fff; font-size: 9px; font-weight: 800; letter-spacing: 1.5px;
+      text-transform: uppercase; text-align: center; margin-top: 10px;
+      line-height: 1.5; z-index: 1;
+    }
+    .poster-fb-title em { color: var(--red); font-style: normal; }
+
+    /* ── badge ── */
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: linear-gradient(135deg,rgba(227,20,20,.1),rgba(20,40,160,.1));
+      border: 1px solid rgba(227,20,20,.25);
+      border-radius: 24px; padding: 5px 14px;
+      font-size: 12px; font-weight: 700; color: #444;
+      margin-bottom: 14px;
+    }
+
+    /* ── typography ── */
+    .question {
+      font-size: 22px; font-weight: 800; color: #111;
+      line-height: 1.3; margin: 10px 0 6px;
+    }
+    .sub  { font-size: 13px; color: #999; margin-bottom: 18px; }
+    .sub2 { font-size: 13px; color: #777; }
+    .big-title {
+      font-size: 24px; font-weight: 900; color: #111;
+      text-transform: uppercase; letter-spacing: .5px;
+      line-height: 1.2; margin-bottom: 8px;
+    }
+    .divider {
+      height: 1px;
+      background: linear-gradient(90deg,transparent,rgba(227,20,20,.2),transparent);
+      margin: 18px 0;
+    }
+
+    /* ── buttons ── */
+    .btn-row {
+      display: flex; align-items: center; justify-content: center;
+      gap: 12px; margin-top: 6px; min-height: 50px;
+    }
+    .btn-yes {
+      background: linear-gradient(135deg,var(--red),var(--red2));
+      color: #fff; border: none;
+      padding: 14px 36px; border-radius: 50px;
+      font-size: 16px; font-weight: 800; cursor: pointer;
+      box-shadow: 0 4px 22px rgba(227,20,20,.45);
+      transition: transform .2s, box-shadow .2s, font-size .3s;
+      letter-spacing: .5px;
+    }
+    .btn-yes:hover  { transform: scale(1.08); box-shadow: 0 6px 28px rgba(227,20,20,.65); }
+    .btn-yes:active { transform: scale(.95); }
+
+    .btn-no {
+      background: linear-gradient(135deg,#5a3daa,#4a2d9a);
+      color: #fff; border: none;
+      padding: 12px 22px; border-radius: 50px;
+      font-size: 14px; font-weight: 700; cursor: pointer;
+      transition: background .2s;
+      user-select: none; -webkit-user-select: none; touch-action: none;
+    }
+
+    .btn-main {
+      background: linear-gradient(135deg,var(--red),var(--red2));
+      color: #fff; border: none;
+      padding: 15px 0; border-radius: 50px;
+      font-size: 16px; font-weight: 800; cursor: pointer;
+      box-shadow: 0 4px 22px rgba(227,20,20,.4);
+      transition: transform .2s, box-shadow .2s;
+      margin-top: 18px; width: 100%; max-width: 300px;
+      letter-spacing: .3px;
+    }
+    .btn-main:hover  { transform: scale(1.04); box-shadow: 0 6px 28px rgba(227,20,20,.6); }
+    .btn-main:active { transform: scale(.97); }
+
+    /* ── yay page ── */
+    .yay-emoji {
+      font-size: 76px; display: block; margin-bottom: 14px;
+      animation: tadaAnim .8s ease-in-out infinite alternate;
+    }
+    @keyframes tadaAnim {
+      from { transform: scale(1) rotate(-6deg); }
+      to   { transform: scale(1.18) rotate(6deg); }
+    }
+
+    /* ── date page ── */
+    .form-lbl {
+      display: block; font-size: 13px; font-weight: 700;
+      color: #444; margin-bottom: 6px; text-align: left;
+    }
+    .form-el {
+      width: 100%; padding: 13px 16px;
+      border: 2px solid #e8e8e8; border-radius: 14px;
+      font-size: 15px; outline: none; background: #fff; color: #222;
+      transition: border-color .2s, box-shadow .2s;
+      margin-bottom: 16px; appearance: auto;
+    }
+    .form-el:focus { border-color: var(--red); box-shadow: 0 0 0 3px rgba(227,20,20,.12); }
+
+    /* ── snacks ── */
+    .snack-grid {
+      display: grid; grid-template-columns: repeat(3,1fr);
+      gap: 10px; margin: 14px 0;
+    }
+    .snack-card {
+      border: 2px solid #ebebeb; border-radius: 18px;
+      padding: 14px 4px 10px; cursor: pointer;
+      transition: all .22s cubic-bezier(.34,1.56,.64,1);
+      background: #fafafa;
+    }
+    .snack-card:hover  { transform: scale(1.07); border-color: var(--red); background: rgba(227,20,20,.04); }
+    .snack-card.picked { transform: scale(1.07); border-color: var(--red); background: rgba(227,20,20,.06); }
+    .snack-emoji { font-size: 28px; display: block; margin-bottom: 5px; }
+    .snack-name  { font-size: 11px; font-weight: 700; color: #333; }
+
+    /* ── letter page ── */
+    .web-swing {
+      font-size: 66px; display: block; margin-bottom: 10px;
+      transform-origin: top center;
+      animation: swingAnim 2.2s ease-in-out infinite;
+    }
+    @keyframes swingAnim {
+      0%,100% { transform: rotate(-14deg); }
+      50%      { transform: rotate(14deg); }
+    }
+    .letter-text {
+      font-size: 20px; font-weight: 800; color: #111;
+      line-height: 1.5; margin-bottom: 14px;
+    }
+    .sum-card {
+      background: linear-gradient(135deg,rgba(227,20,20,.05),rgba(20,40,160,.05));
+      border: 1.5px solid rgba(227,20,20,.2);
+      border-radius: 18px; padding: 16px 20px;
+      margin: 14px 0; text-align: left;
+    }
+    .sum-row {
+      display: flex; align-items: center; gap: 9px;
+      font-size: 13px; font-weight: 600; color: #222;
+      margin-bottom: 9px;
+    }
+    .sum-row:last-child { margin-bottom: 0; }
+    .ps-text { font-size: 12px; color: #aaa; font-style: italic; margin-top: 10px; }
+    .hearts {
+      color: var(--red); font-size: 22px; letter-spacing: 7px;
+      margin-top: 14px; display: block;
+      animation: heartBeat 1.6s ease-in-out infinite;
+    }
+    @keyframes heartBeat {
+      0%,100% { transform: scale(1); }
+      25%      { transform: scale(1.18); }
+      60%      { transform: scale(1.08); }
+    }
+
+    /* ── floating particles ── */
+    .ptcl {
+      position: fixed; pointer-events: none; z-index: 0;
+      animation: ptclRise linear infinite; opacity: 0;
+    }
+    @keyframes ptclRise {
+      0%   { transform: translateY(110vh) translateX(0) rotate(0deg);   opacity: 0; }
+      5%   { opacity: .35; }
+      95%  { opacity: .35; }
+      100% { transform: translateY(-60px) translateX(var(--dx,0px)) rotate(360deg); opacity: 0; }
+    }
+
+    /* ── confetti ── */
+    .cft {
+      position: fixed; pointer-events: none; z-index: 300;
+      animation: cftFall linear forwards;
+    }
+    @keyframes cftFall {
+      0%   { transform: translateY(-50px) rotateZ(0deg) rotateX(0deg); opacity: 1; }
+      100% { transform: translateY(110vh) rotateZ(720deg) rotateX(200deg); opacity: 0; }
+    }
+
+    /* ── corner web decoration ── */
+    .corner-web {
+      position: absolute; top: 0; right: 0;
+      width: 75px; height: 75px;
+      pointer-events: none; opacity: .07;
+    }
+
+    /* ── page slide-in ── */
+    .slide-in { animation: slideIn .5s cubic-bezier(.34,1.56,.64,1) both; }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(50px) scale(.93); }
+      to   { opacity: 1; transform: translateX(0)  scale(1); }
+    }
+
+    /* icon bounce */
+    .icon-bounce {
+      font-size: 52px; display: block; margin-bottom: 12px;
+      animation: iconBounce 3.5s ease-in-out infinite;
+    }
+    @keyframes iconBounce {
+      0%,100% { transform: translateY(0); }
+      50%      { transform: translateY(-10px); }
+    }
+
+    /* ── web shot animation on YES ── */
+    @keyframes webShot {
+      0%   { opacity: 0; transform: scale(0) rotate(-30deg); }
+      60%  { opacity: 1; transform: scale(1.2) rotate(5deg); }
+      100% { opacity: 0; transform: scale(2) rotate(10deg); }
+    }
+    .web-shot {
+      position: fixed; z-index: 400; pointer-events: none;
+      font-size: 80px; top: 40%; left: 40%;
+      animation: webShot .6s ease-out forwards;
+    }
+  </style>
+</head>
+<body>
+
+<!-- background layers -->
+<div class="bg"></div>
+<div class="web-bg">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" preserveAspectRatio="xMidYMid slice">
+    <g stroke="white" stroke-width=".7" fill="none">
+      <circle cx="250" cy="250" r="40"/><circle cx="250" cy="250" r="85"/>
+      <circle cx="250" cy="250" r="130"/><circle cx="250" cy="250" r="185"/>
+      <circle cx="250" cy="250" r="250"/><circle cx="250" cy="250" r="340"/>
+      <!-- 12 radial lines -->
+      <line x1="250" y1="250" x2="600" y2="250"/><line x1="250" y1="250" x2="-100" y2="250"/>
+      <line x1="250" y1="250" x2="250" y2="600"/><line x1="250" y1="250" x2="250" y2="-100"/>
+      <line x1="250" y1="250" x2="600" y2="600"/><line x1="250" y1="250" x2="-100" y2="-100"/>
+      <line x1="250" y1="250" x2="600" y2="-100"/><line x1="250" y1="250" x2="-100" y2="600"/>
+      <line x1="250" y1="250" x2="500" y2="50"/><line x1="250" y1="250" x2="0"   y2="50"/>
+      <line x1="250" y1="250" x2="500" y2="450"/><line x1="250" y1="250" x2="0"  y2="450"/>
+    </g>
+  </svg>
+</div>
+
+<!-- ═══════════════════════════════════════
+     PAGE 1 · INVITATION
+═══════════════════════════════════════ -->
+<div class="page active" id="page-home">
+  <div class="card">
+    <svg class="corner-web" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 75 75">
+      <g stroke="#e31414" stroke-width="1.2" fill="none">
+        <path d="M75 0 L0 75"/><path d="M75 0 L75 75 L0 75"/>
+        <path d="M75 0 Q38 38 0 75"/>
+        <circle cx="75" cy="0" r="20"/><circle cx="75" cy="0" r="40"/>
+      </g>
+    </svg>
+
+    <!-- movie poster -->
+    <div class="poster-wrap">
+      <img
+        id="poster-img"
+        src="https://image.tmdb.org/t/p/w500/yyB2VJEW3an2xCdcYCPQhn9QERR.jpg"
+        alt="Spider-Man: Brand New Day poster"
+        onerror="this.style.display='none'; document.getElementById('poster-fb').style.display='flex';"
+      />
+      <div class="poster-fb" id="poster-fb">
+        <span class="poster-fb-spider">🕷️</span>
+        <div class="poster-fb-title">SPIDER‑MAN<br/><em>BRAND NEW DAY</em></div>
+      </div>
+    </div>
+
+    <div class="badge">🎬 Spider-Man: Brand New Day</div>
+
+    <div class="question">🕸️ Will you come watch this<br/>with me? 🕸️</div>
+    <div class="sub">In cinemas Malaysia · 30 July 2026</div>
+
+    <div class="btn-row">
+      <button class="btn-yes" id="btn-yes" onclick="handleYes()">YES ♥</button>
+      <button class="btn-no"  id="btn-no">no 🕷️</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     PAGE 2 · YAY!
+═══════════════════════════════════════ -->
+<div class="page" id="page-yay">
+  <div class="card">
+    <span class="yay-emoji">😭🕷️</span>
+    <div class="big-title">WAIT YOU ACTUALLY<br/>SAID YES??</div>
+    <p class="sub2" style="margin-top:8px;">I rehearsed a whole sad speech for if you said no 😅</p>
+    <p style="margin-top:12px; font-size:16px; font-weight:800; color:var(--red);">
+      Best. Day. Ever. 🕸️
+    </p>
+    <button class="btn-main" onclick="goTo('date')">okay okay! let's plan it →</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     PAGE 3 · DATE PICKER
+═══════════════════════════════════════ -->
+<div class="page" id="page-date">
+  <div class="card">
+    <span class="icon-bounce">📅</span>
+    <h2 style="font-size:22px; font-weight:800; color:#111; margin-bottom:6px;">So... when are you free?</h2>
+    <p class="sub">Movie drops 30 July 2026 in Malaysia 🇲🇾</p>
+    <div class="divider"></div>
+
+    <label class="form-lbl">Pick a Day 🗓️</label>
+    <input class="form-el" type="date" id="date-input" min="2026-07-30" value="2026-07-30" />
+
+    <label class="form-lbl">What Time? ⏰</label>
+    <select class="form-el" id="time-input">
+      <option value="">Select a time...</option>
+      <option value="8:00 PM 🔥 (Opening Night!)" selected>8:00 PM 🔥 (Opening Night!)</option>
+      <option value="10:30 AM">10:30 AM</option>
+      <option value="1:00 PM">1:00 PM</option>
+      <option value="3:30 PM">3:30 PM</option>
+      <option value="6:00 PM">6:00 PM</option>
+      <option value="8:30 PM">8:30 PM</option>
+      <option value="10:00 PM 🌙">10:00 PM 🌙 (Late Night)</option>
+    </select>
+
+    <button class="btn-main" onclick="saveDate()">set the date! ♥</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     PAGE 4 · SNACKS
+═══════════════════════════════════════ -->
+<div class="page" id="page-snacks">
+  <div class="card">
+    <span class="icon-bounce">🍿</span>
+    <h2 style="font-size:22px; font-weight:800; color:#111; margin-bottom:4px;">What are we getting?</h2>
+    <p class="sub">pick your cinema essential</p>
+    <div class="snack-grid">
+      <div class="snack-card" onclick="pickSnack(this,'Popcorn')">
+        <span class="snack-emoji">🍿</span><span class="snack-name">Popcorn</span>
+      </div>
+      <div class="snack-card" onclick="pickSnack(this,'Nachos')">
+        <span class="snack-emoji">🌮</span><span class="snack-name">Nachos</span>
+      </div>
+      <div class="snack-card" onclick="pickSnack(this,'Hotdog')">
+        <span class="snack-emoji">🌭</span><span class="snack-name">Hotdog</span>
+      </div>
+      <div class="snack-card" onclick="pickSnack(this,'Bubble Tea')">
+        <span class="snack-emoji">🧋</span><span class="snack-name">Bubble Tea</span>
+      </div>
+      <div class="snack-card" onclick="pickSnack(this,'Fries')">
+        <span class="snack-emoji">🍟</span><span class="snack-name">Fries</span>
+      </div>
+      <div class="snack-card" onclick="pickSnack(this,'Chocs')">
+        <span class="snack-emoji">🍫</span><span class="snack-name">Chocs</span>
+      </div>
+    </div>
+    <button class="btn-main" onclick="goTo('letter')">let's go! 🕷️</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     PAGE 5 · FINAL LETTER
+═══════════════════════════════════════ -->
+<div class="page" id="page-letter">
+  <div class="card">
+    <span class="web-swing">🕷️</span>
+    <div class="letter-text">
+      glad you didn't say no. 🕸️<br/>see you at the cinema!
+    </div>
+    <div class="sum-card">
+      <div class="sum-row">🎬 <span>Spider-Man: Brand New Day</span></div>
+      <div class="sum-row" id="sum-date">📅 <span>30 July 2026</span></div>
+      <div class="sum-row" id="sum-time">⏰ <span>8:00 PM 🔥</span></div>
+      <div class="sum-row" id="sum-snack">🍿 <span>anything goes!</span></div>
+    </div>
+    <div class="ps-text">
+      P.S. normal people use WhatsApp to ask.<br/>
+      I built a whole website instead. during lunch. for you. no big deal.
+    </div>
+    <span class="hearts">♥ ♥ ♥ ♥ ♥</span>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     JAVASCRIPT
+═══════════════════════════════════════ -->
+<script>
+  /* ── state ── */
+  let chosenDate  = '30 July 2026';
+  let chosenTime  = '8:00 PM 🔥';
+  let chosenSnack = '';
+  let noCount     = 0;
+  let noFixed     = false;
+
+  /* ── NO button ── */
+  const noBtn  = document.getElementById('btn-no');
+  const yesBtn = document.getElementById('btn-yes');
+
+  const noLabels = [
+    'no 🕷️', 'nope!', 'still no…', 'please no',
+    'i said NO!', 'ok FINE maybe', 'ugh… YES 😤'
+  ];
+
+  function escapeNoBtn(e) {
+    if (e) e.preventDefault();
+    noCount++;
+
+    /* switch to fixed positioning once */
+    if (!noFixed) {
+      noFixed = true;
+      const r = noBtn.getBoundingClientRect();
+      noBtn.style.position   = 'fixed';
+      noBtn.style.left       = r.left + 'px';
+      noBtn.style.top        = r.top  + 'px';
+      noBtn.style.zIndex     = '9999';
+      noBtn.style.transition = 'left .18s ease-out, top .18s ease-out';
+    }
+
+    /* random landing spot away from current position */
+    const pad = 70;
+    const maxX = window.innerWidth  - pad - noBtn.offsetWidth;
+    const maxY = window.innerHeight - pad - noBtn.offsetHeight;
+    noBtn.style.left = (pad/2 + Math.random() * maxX) + 'px';
+    noBtn.style.top  = (pad/2 + Math.random() * maxY) + 'px';
+
+    /* update label */
+    noBtn.textContent = noLabels[Math.min(noCount, noLabels.length - 1)];
+
+    /* YES button grows a little each time */
+    const sz = Math.min(16 + noCount * 2, 26);
+    yesBtn.style.fontSize = sz + 'px';
+
+    /* after 6 dodges, NO surrenders */
+    if (noCount >= 6) {
+      noBtn.removeEventListener('mouseenter', escapeNoBtn);
+      noBtn.removeEventListener('touchstart', escapeNoBtn);
+      noBtn.onclick = handleYes;
+      noBtn.style.background = 'linear-gradient(135deg,#e31414,#c00e0e)';
+    }
+  }
+
+  noBtn.addEventListener('mouseenter', escapeNoBtn);
+  noBtn.addEventListener('touchstart',  escapeNoBtn, { passive: false });
+  noBtn.addEventListener('click',       escapeNoBtn);
+
+  /* ── page navigation ── */
+  function goTo(id) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    const page = document.getElementById('page-' + id);
+    page.classList.add('active');
+    const card = page.querySelector('.card');
+    card.classList.remove('slide-in');
+    void card.offsetWidth; /* reflow */
+    card.classList.add('slide-in');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    if (id === 'yay')    fireConfetti();
+    if (id === 'letter') { buildLetter(); fireConfetti(); }
+  }
+
+  function handleYes() {
+    /* web-shot flash */
+    const shot = document.createElement('div');
+    shot.className = 'web-shot';
+    shot.textContent = '🕸️';
+    document.body.appendChild(shot);
+    setTimeout(() => shot.remove(), 700);
+    setTimeout(() => goTo('yay'), 200);
+  }
+
+  /* ── date page ── */
+  function saveDate() {
+    const di = document.getElementById('date-input');
+    const ti = document.getElementById('time-input');
+    if (!di.value) { di.style.borderColor = 'var(--red)'; di.focus(); return; }
+    if (!ti.value) { ti.style.borderColor = 'var(--red)'; ti.focus(); return; }
+
+    const d = new Date(di.value + 'T12:00:00');
+    chosenDate = d.toLocaleDateString('en-MY', {
+      weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+    });
+    chosenTime = ti.value;
+    goTo('snacks');
+  }
+
+  /* ── snack page ── */
+  function pickSnack(el, name) {
+    document.querySelectorAll('.snack-card').forEach(c => c.classList.remove('picked'));
+    el.classList.add('picked');
+    chosenSnack = name;
+  }
+
+  /* ── letter page ── */
+  function buildLetter() {
+    document.getElementById('sum-date').innerHTML   = '📅 <span>' + chosenDate  + '</span>';
+    document.getElementById('sum-time').innerHTML   = '⏰ <span>' + chosenTime  + '</span>';
+    document.getElementById('sum-snack').innerHTML  = '🍿 <span>' + (chosenSnack || 'anything goes!') + '</span>';
+  }
+
+  /* ── confetti ── */
+  function fireConfetti() {
+    const colors = ['#e31414','#1428a0','#ffd700','#ff79b0','#ffffff','#4ecdc4','#ff6b35'];
+    for (let i = 0; i < 110; i++) {
+      setTimeout(() => {
+        const el = document.createElement('div');
+        el.className = 'cft';
+        const size = 6 + Math.random() * 10;
+        el.style.cssText = [
+          'left:'   + (Math.random() * 100) + 'vw',
+          'top:-20px',
+          'width:'  + size + 'px',
+          'height:' + size + 'px',
+          'background:' + colors[Math.floor(Math.random() * colors.length)],
+          'border-radius:' + (Math.random() > .5 ? '50%' : '3px'),
+          'animation-duration:' + (2.2 + Math.random() * 3) + 's',
+          'animation-delay:'    + (Math.random() * .8) + 's',
+        ].join(';');
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 5500);
+      }, i * 18);
+    }
+  }
+
+  /* ── floating background particles ── */
+  (function spawnParticles() {
+    const symbols = ['🕷️','🕸️','✨','⭐','♥','🌟'];
+    for (let i = 0; i < 14; i++) {
+      const el = document.createElement('div');
+      el.className = 'ptcl';
+      el.textContent = symbols[i % symbols.length];
+      el.style.cssText = [
+        'left:'      + (Math.random() * 100) + 'vw',
+        'font-size:' + (11 + Math.random() * 18) + 'px',
+        'animation-duration:' + (14 + Math.random() * 22) + 's',
+        'animation-delay:'    + (Math.random() * 18) + 's',
+        '--dx:'      + ((Math.random() - .5) * 90) + 'px',
+      ].join(';');
+      document.body.appendChild(el);
+    }
+  })();
+</script>
+</body>
+</html>
